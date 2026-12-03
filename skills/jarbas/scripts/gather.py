@@ -2,7 +2,8 @@
 """Run every morning-plan read in one call and print one compact summary.
 
 Steps (parallel where independent):
-  1. td today --json --full --all   + td project list --json
+  1. today's tasks + project list from the configured backend
+     (`td` for todoist, opentodo.py for opentodo)
   2. busy_map.py | select_today.py --today | every configured extension
 
 Each raw output is saved under --out so check_plan.py and the agent can
@@ -12,7 +13,7 @@ Extensions come from the `extensions` list in the jarbas config (see
 _common.py). Each is {"name": "...", "cmd": [...]}; the command must print one
 JSON object. Placeholders in cmd: {date} {today} {projects} {out}. Its result
 is printed under extensions.<name> and saved to <out>/<name>.json. Extensions
-run only after Todoist was read, because they may need today.json.
+run only after the task backend was read, because they may need today.json.
 
 Usage:
   gather.py [--out DIR] [--limit 3] [--date YYYY-MM-DD]
@@ -34,7 +35,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
-from _common import CONFIG, TZ
+from _common import BACKEND, CONFIG, PROJECTS_CMD, TODAY_CMD, TZ
 
 HERE = Path(__file__).resolve().parent
 PY = sys.executable
@@ -70,10 +71,10 @@ def main(argv=None) -> int:
     summary = {"run_dir": str(out), "date": day, "now": datetime.now(TZ).strftime("%H:%M")}
     exts = CONFIG["extensions"]
     with ThreadPoolExecutor(max_workers=5 + len(exts)) as pool:
-        # Calendar does not depend on Todoist, so it runs alongside everything.
+        # Calendar does not depend on the task backend, so it runs alongside everything.
         f_busy = pool.submit(run, [PY, str(HERE / "busy_map.py"), "--date", day], out / "busy.json")
-        f_today = pool.submit(run, ["td", "today", "--json", "--full", "--all"], today)
-        f_proj = pool.submit(run, ["td", "project", "list", "--json"], projects)
+        f_today = pool.submit(run, TODAY_CMD, today)
+        f_proj = pool.submit(run, PROJECTS_CMD, projects)
         if "results" in f_today.result() and "results" in f_proj.result():
             subst = {"date": day, "today": str(today), "projects": str(projects), "out": str(out)}
             f_ext = {e["name"]: pool.submit(
@@ -86,7 +87,7 @@ def main(argv=None) -> int:
             summary["board"] = f_sel.result()
             summary["extensions"] = {n: f.result() for n, f in f_ext.items()}
         else:
-            err = {"ok": False, "error": "td read failed; fix Todoist auth before any write"}
+            err = {"ok": False, "error": f"{BACKEND} read failed; fix its auth before any write"}
             summary["board"] = err
             summary["extensions"] = {e["name"]: err for e in exts}
         summary["calendar"] = f_busy.result()

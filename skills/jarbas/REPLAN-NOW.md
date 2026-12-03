@@ -31,7 +31,7 @@ Follow the fresh-state rules in `SKILL.md`. Select only:
 
 Preserve completed tasks and elapsed blocks.
 
-Read upcoming Calendar events only when the user asks for a collision-free schedule or the shift depends on free time. An exact instruction such as “move X to 15:30” requires no Calendar pass. When a Calendar read is needed, use the exact `gws calendar events list` command documented in `MORNING-PLAN.md` step 1 (`calendarId` goes inside `--params`).
+Read upcoming Calendar events only when the user asks for a collision-free schedule or the shift depends on free time. An exact instruction such as “move X to 15:30” requires no Calendar pass. When a Calendar read is needed, run `python3 <skill>/scripts/busy_map.py --date <YYYY-MM-DD>`: it reads the OpenTodo calendar (or Google through `gws` on the todoist backend) and prints the busy blocks.
 
 **Complete when:** the affected task IDs are known and tasks outside that set are marked unchanged.
 

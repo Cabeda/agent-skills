@@ -15,8 +15,7 @@ the sort by hand:
 Usage:
   select_today.py [--today today.json] [--projects projects.json] [--limit 3]
 
-Without --today/--projects it runs `td today --json --full --all` and
-`td project list --json`. Prints one compact JSON object.
+Without --today/--projects it reads the configured backend (see `backend` in the config). Prints one compact JSON object.
 """
 
 from __future__ import annotations
@@ -29,7 +28,7 @@ import sys
 from _common import (
     BUCKETS, CLARIFIED_QUICK, CONFIG, CONTROL_NAME, PERSONAL_PROJECTS, QUICK_NAME,
     ROUTINE_LABELS, ROUTINE_NAME, ROUTINE_PROJECTS, TASK_RULES, WORK_PROJECTS, duration_min, hhmm,
-    load_json, project_names, results, run_json, task_due, ui_priority,
+    load_json, project_names, PROJECTS_CMD, results, run_json, TODAY_CMD, task_due, ui_priority,
 )
 
 CORE_KINDS = {"deep", "personal"}  # every other kind is exempt from the limit
@@ -122,16 +121,16 @@ def main(argv=None) -> int:
     if args.today:
         tasks_data, err = load_json(args.today), None
     else:
-        tasks_data, err = run_json(["td", "today", "--json", "--full", "--all"])
+        tasks_data, err = run_json(TODAY_CMD)
     if err:
-        print(json.dumps({"ok": False, "error": f"td today: {err}"}))
+        print(json.dumps({"ok": False, "error": f"today read: {err}"}))
         return 2
     if args.projects:
         proj_data, err = load_json(args.projects), None
     else:
-        proj_data, err = run_json(["td", "project", "list", "--json"])
+        proj_data, err = run_json(PROJECTS_CMD)
     if err:
-        print(json.dumps({"ok": False, "error": f"td project list: {err}"}))
+        print(json.dumps({"ok": False, "error": f"project list read: {err}"}))
         return 2
 
     out = {"ok": True, **select(results(tasks_data), project_names(proj_data), args.limit)}

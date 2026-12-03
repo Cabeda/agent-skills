@@ -4,7 +4,7 @@ Personal agent skills, published for [skills.sh](https://skills.sh). Each folder
 
 | Skill | What it does |
 |---|---|
-| [`jarbas`](skills/jarbas) | Plan, time-block, replan and review your day in Todoist and Google Calendar. Config-driven, with overlay hooks. |
+| [`jarbas`](skills/jarbas) | Plan, time-block, replan and review your day in OpenTodo and its calendar (Google and work feeds). Todoist with Google Calendar still works as a legacy backend. Config-driven, with overlay hooks. |
 | [`jarbas-hourly-review`](skills/jarbas-hourly-review) | Hourly progress check and next-action recommendation. |
 | [`anytype`](skills/anytype) | Read and write a local Anytype vault over its HTTP API. |
 | [`gamenative`](skills/gamenative) | Drive GameNative (Wine on Android) over `adb`. |

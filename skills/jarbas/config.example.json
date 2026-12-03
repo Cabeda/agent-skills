@@ -1,4 +1,5 @@
 {
+  "backend": "opentodo",
   "timezone": "Europe/Lisbon",
   "daily_limit": 3,
   "daily_delivery_h": 5.0,
