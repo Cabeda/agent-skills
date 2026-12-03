@@ -1,24 +1,24 @@
 ---
 name: jarbas
-description: "Plan, time-block, replan, or reorder today's tasks through Todoist and Google Calendar. Use for 'plan my day', 'adjust my task times', 'replan my afternoon', 'move the remaining tasks', 'order today', 'what should I work on first', 'add one more', 'increase my limit', 'weekly digest', 'how did my week go', 'my delivery/capability split', /plan-day, /today, or /week."
+description: "Plan, time-block, replan, or reorder today's tasks in OpenTodo, using its calendar (Google and work feeds) for availability. Todoist with Google Calendar is still supported as a legacy backend. Use for 'plan my day', 'adjust my task times', 'replan my afternoon', 'move the remaining tasks', 'order today', 'what should I work on first', 'add one more', 'increase my limit', 'weekly digest', 'how did my week go', 'my delivery/capability split', /plan-day, /today, or /week."
 metadata:
   version: 2.0.0
   category: productivity
   requires:
-    bins: [td, python3, gws]
+    bins: [python3]   # the opentodo backend needs the OpenTodo MCP server; only the legacy todoist backend also needs td and gws
 ---
 
 # Jarbas
 
-Keep today's executable plan current in Todoist. Route by intent first, read only that mode's guide, and verify the exact fields the user asked to change.
+Keep today's executable plan current in the task backend (OpenTodo by default, Todoist when `backend` is `todoist`; see [`BACKENDS.md`](BACKENDS.md)). The guides show `td` commands: with OpenTodo, run the tool `BACKENDS.md` maps each one to. Route by intent first, read only that mode's guide, and verify the exact fields the user asked to change.
 
 ## Ownership
 
-- **Todoist owns actions:** task due times, durations, priorities, recurrence, and Today order.
-- **Calendar owns commitments:** meetings, appointments, shifts, and fixed recurring events.
-- Calendar events are read-only availability constraints. Write task changes to Todoist, not Calendar.
-- Represent each commitment once: recurring appointments live in Calendar; recurring actions live in Todoist.
-- A Todoist task mirrored into Calendar remains a Todoist task. Treat the calendar copy as display-only because a rescheduled occurrence of a recurring task may not sync correctly.
+- **The task backend owns actions:** task due times, durations, priorities, recurrence, and Today order.
+- **Calendar owns commitments:** meetings, appointments, shifts, and fixed recurring events. With OpenTodo this is the OpenTodo calendar: connected Google calendars plus ICS feeds such as the work Outlook/Teams feed. It needs no `gws`.
+- Calendar events are read-only availability constraints. Write task changes to the task backend, not Calendar.
+- Represent each commitment once: recurring appointments live in Calendar; recurring actions live in the task backend.
+- A task mirrored into Calendar remains a task. Treat the calendar copy as display-only because a rescheduled occurrence of a recurring task may not sync correctly.
 
 ## Configuration and overlays
 
@@ -79,11 +79,13 @@ Deterministic work lives in `scripts/` (stdlib Python, tests in `tests/`, run `p
 |---|---|
 | `config.py` | Prints the merged config and overlay list |
 | `gather.py` | All morning reads and configured extensions in parallel; one compact summary |
-| `busy_map.py` | Every calendar, mirrors/transparent/declined skipped, merged busy blocks, meeting hours |
+| `busy_map.py` | The day's calendar (OpenTodo, or every Google calendar through `gws` on the todoist backend): merged busy blocks, focus blocks, meeting hours |
 | `select_today.py` | committed / backlog / exempt / personal split |
 | `check_plan.py` | Fails on overlaps and work-hour violations |
 
 ## Shared mutation contract
+
+The commands in this section are the todoist backend's. With `opentodo`, use the equivalent tool from [`BACKENDS.md`](BACKENDS.md); the rules do not change.
 
 ### Fresh state
 

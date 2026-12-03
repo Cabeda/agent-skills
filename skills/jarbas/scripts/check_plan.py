@@ -2,7 +2,7 @@
 """Guard: fail when today's written plan breaks a hard rule.
 
 Run after the time writes, before the report. Checks every timed task on
-today's board (fresh `td today` read unless --today is given):
+today's board (fresh read of the configured backend unless --today is given):
 
   overlap_meeting   task interval intersects a busy meeting (busy_map.py)
   overlap_task      two timed tasks intersect
@@ -30,7 +30,7 @@ import sys
 from datetime import datetime
 
 from _common import (
-    PERSONAL_PROJECTS, TZ, WORK_PROJECTS, hhmm, in_work_window, load_json,
+    PERSONAL_PROJECTS, PROJECTS_CMD, TODAY_CMD, TZ, WORK_PROJECTS, hhmm, in_work_window, load_json,
     overlaps_work_window, project_names, results, run_json, task_interval,
 )
 
@@ -107,14 +107,14 @@ def main(argv=None) -> int:
     busy = load_json(args.busy) if args.busy else None
 
     tasks_data, err = (load_json(args.today), None) if args.today else \
-        run_json(["td", "today", "--json", "--full", "--all"])
+        run_json(TODAY_CMD)
     if err:
-        print(json.dumps({"ok": False, "error": f"td today: {err}"}))
+        print(json.dumps({"ok": False, "error": f"today read: {err}"}))
         return 2
     proj_data, err = (load_json(args.projects), None) if args.projects else \
-        run_json(["td", "project", "list", "--json"])
+        run_json(PROJECTS_CMD)
     if err:
-        print(json.dumps({"ok": False, "error": f"td project list: {err}"}))
+        print(json.dumps({"ok": False, "error": f"project list read: {err}"}))
         return 2
 
     out = check(results(tasks_data), project_names(proj_data), busy, after, day)

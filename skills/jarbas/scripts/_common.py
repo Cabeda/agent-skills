@@ -20,11 +20,13 @@ import json
 import os
 import re
 import subprocess
+import sys
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 DEFAULTS = {
+    "backend": "opentodo",        # "opentodo" (tasks and calendar over MCP/HTTP) or "todoist" (td CLI and gws)
     "timezone": "UTC",
     "daily_limit": 3,
     "daily_delivery_h": 5.0,
@@ -92,6 +94,20 @@ PERSONAL_PROJECTS = set(CONFIG["personal_projects"])
 ROUTINE_PROJECTS = set(CONFIG["routine_projects"])
 ROUTINE_LABELS = {l.lower() for l in CONFIG["routine_labels"]}
 BUCKETS = ("delivery", "capability", "coordination")
+
+
+def backend_cmds(backend: str) -> tuple[list[str], list[str]]:
+    """Commands that print today's tasks and the project list as Todoist-shaped JSON."""
+    if backend == "opentodo":
+        script = str(Path(__file__).resolve().with_name("opentodo.py"))
+        return [sys.executable, script, "today"], [sys.executable, script, "projects"]
+    if backend != "todoist":
+        raise SystemExit(f"unknown jarbas backend: {backend!r} (use 'opentodo' or 'todoist')")
+    return ["td", "today", "--json", "--full", "--all"], ["td", "project", "list", "--json"]
+
+
+BACKEND = os.environ.get("JARBAS_BACKEND") or CONFIG["backend"]
+TODAY_CMD, PROJECTS_CMD = backend_cmds(BACKEND)
 
 
 def run_json(cmd: list[str], timeout: int = 60):

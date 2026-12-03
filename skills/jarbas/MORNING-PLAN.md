@@ -1,6 +1,6 @@
 # Morning Plan
 
-Full-day planning. Todoist is the plan; Calendar supplies busy windows. Scripts do every read and every rule check; you decide times and write them. `<skill>` below is this skill's directory.
+Full-day planning. The task backend (OpenTodo by default) is the plan; the calendar supplies busy windows. Scripts do every read and every rule check; you decide times and write them. `<skill>` below is this skill's directory.
 
 Hard rules (from `SKILL.md`, enforced by `check_plan.py`):
 - No timed item overlaps a meeting or another timed item.
@@ -29,17 +29,29 @@ Note `overlays`. **Hook `pre-gather`:** for each overlay, run what its `HOOKS.md
 python3 <skill>/scripts/gather.py
 ```
 
-It reads Todoist, every calendar and every configured extension in parallel, saves raw files under `run_dir`, and prints one summary with these sections:
+It reads the tasks, the calendar and every configured extension in parallel, saves raw files under `run_dir`, and prints one summary with these sections:
 
-- `calendar`: `busy` (merged `HH:MM-HH:MM`), `meetings`, `focus_blocks`, `meeting_hours`, `delivery_budget_h`. `ok:false` with `error:auth_expired` means the gws token expired: plan without meetings, keep the hard rules, and tell the user to run `gws auth login`.
+- `calendar`: `busy` (merged `HH:MM-HH:MM`), `meetings`, `focus_blocks`, `meeting_hours`, `delivery_budget_h`. `ok:false` means the calendar read failed (`opentodo_calendar_failed` carries the OpenTodo error and a `fix`; on the legacy gws path, `auth_expired` means run `gws auth login`): plan without meetings, keep the hard rules, and say so in the report.
 - `board`: `committed`, `backlog`, `exempt`, `personal`, `unlabelled_work`. Each row has `id`, `t` (title), `p` (UI priority, 1 = highest), `kind`, `proj`, `due`, `dur`, `rec`.
 - `extensions`: one entry per configured extension, keyed by name. The overlay's `HOOKS.md` says what each one means.
 
-If `board.ok` is false, Todoist auth is broken: stop and report. Never write against an unverified account.
+If `board.ok` is false, the task backend's auth is broken: stop and report. Never write against an unverified account.
 
-Do not re-run `td today` or the calendar reads to re-derive any of this. If a classification is wrong, fix the task's label in Todoist (`quick`), not the split.
+Do not re-run the task or calendar reads to re-derive any of this. If a classification is wrong, fix the task's label in the backend (`quick`), not the split.
 
 **Complete when:** you hold the summary and know which sections failed.
+
+## 1b. Outlook meetings into the busy map
+
+Only when the Outlook calendar read (`pre-gather`, meeting-brief overlay) has finished and `<run_dir>/outlook.json` exists:
+
+```bash
+python3 <skill>/scripts/busy_map.py --date <date> --merge-outlook <run_dir>/outlook.json --busy <run_dir>/busy.json --out <run_dir>/busy.json
+```
+
+It reports `outlook.status`: `read` with `added` and `matched` counts, or `not read` with the reason. Outlook-only meetings become busy blocks, and `meeting_hours` and `delivery_budget_h` are recomputed. Step 3 and `check_plan.py` use this updated `busy.json`, not the `calendar` section of the summary. If the Outlook read has not finished, plan on the calendar map and say in the report that Outlook meetings were not checked. With the opentodo backend the work feed is already in the map, so this step only adds what the Outlook desktop read finds on top.
+
+**Complete when:** `busy.json` has an `outlook` status, or Outlook is listed as not read in the report.
 
 ## 2. Hook: after-gather
 
@@ -49,7 +61,7 @@ For each overlay, run what its `HOOKS.md` lists under `after-gather`. Typical us
 
 ## 3. Place times
 
-Free time = the work window minus `calendar.busy`, from now on. Place in this order, each in the earliest free gap that fits, without overlap:
+Free time = the work window minus the `busy` list in `<run_dir>/busy.json` (calendar plus Outlook after step 1b), from now on. Place in this order, each in the earliest free gap that fits, without overlap:
 
 1. `exempt` items already at a sensible time stay put, including `fixed` ones.
 2. Tasks added by overlay hooks, in the order the overlay gives.
@@ -76,7 +88,7 @@ Never clear a task's time. Backlog tasks are timed like the rest.
 python3 <skill>/scripts/check_plan.py --busy <run_dir>/busy.json --projects <run_dir>/projects.json
 ```
 
-It re-reads Todoist and exits 1 with a `violations` list (`overlap_meeting`, `overlap_task`, `work_outside`, `personal_inside`, `no_time`, `no_duration`). Fix each one by moving the task named in `task` or writing its missing time or duration, then re-run until it exits 0. If `calendar not read` appears in `warnings`, the report must say meetings were not checked.
+It re-reads the tasks and exits 1 with a `violations` list (`overlap_meeting`, `overlap_task`, `work_outside`, `personal_inside`, `no_time`, `no_duration`). Fix each one by moving the task named in `task` or writing its missing time or duration, then re-run until it exits 0. If `calendar not read` appears in `warnings`, the report must say meetings were not checked.
 
 **Hook `after-check`:** run what each overlay lists, for example saving state that must only be saved once the plan is written.
 
