@@ -1,6 +1,6 @@
 # Replan Now
 
-Use this focused path whenever the user asks to adjust Todoist times during the day, raise the daily limit, add a task to today's commitment, or adapt when priorities change. Make the smallest requested change and finish with exact verification.
+Use this focused path whenever the user asks to adjust task times during the day, raise the daily limit, add a task to today's commitment, or adapt when priorities change. Make the smallest requested change and finish with exact verification.
 
 ## Commitment changes (limit, add, swap)
 
@@ -31,7 +31,7 @@ Follow the fresh-state rules in `SKILL.md`. Select only:
 
 Preserve completed tasks and elapsed blocks.
 
-Read upcoming Calendar events only when the user asks for a collision-free schedule or the shift depends on free time. An exact instruction such as “move X to 15:30” requires no Calendar pass. When a Calendar read is needed, run `python3 <skill>/scripts/busy_map.py --date <YYYY-MM-DD>`: it reads the OpenTodo calendar (or Google through `gws` on the todoist backend) and prints the busy blocks.
+Read upcoming Calendar events only when the user asks for a collision-free schedule or the shift depends on free time. An exact instruction such as “move X to 15:30” requires no Calendar pass. When a Calendar read is needed, run `python3 <skill>/scripts/busy_map.py --date <YYYY-MM-DD>`: it reads the OpenTodo calendar (or Google through `gws` only on the legacy todoist backend) and prints the busy blocks.
 
 **Complete when:** the affected task IDs are known and tasks outside that set are marked unchanged.
 
@@ -45,28 +45,28 @@ This mode performs no review synchronization, classification, label maintenance,
 
 ## 3. Write and verify
 
-Apply due-time changes with the recurrence-preserving command:
+Set the start time with the recurrence-preserving tool:
 
-```bash
-td task reschedule id:TASK_ID YYYY-MM-DDT15:30:00 --json
+```text
+schedule_tasks { ids: [TASK_ID], due: { date: "YYYY-MM-DD", time: "15:30" } }
 ```
 
-Apply explicit duration changes separately:
+Apply an explicit duration change separately:
 
-```bash
-td task update id:TASK_ID --duration 45m --json
+```text
+update_tasks { updates: [ { id: TASK_ID, estimate_minutes: 45 } ] }
 ```
 
-When bumping a task to the backlog, do not clear its time. Move it to the next free gap with `reschedule` and make sure it has a duration. Never use `--no-due`.
+When bumping a task to the backlog, do not clear its time. Move it to the next free gap with `schedule_tasks` and make sure it has an `estimate_minutes`. Never clear the due date.
 
 Run the shared mutation contract in `SKILL.md` for every affected task. Compare before and after values, including recurrence.
 
-**Complete when:** every requested target is present in re-fetched Todoist data, and no open task on Today lacks a start time or a duration. If no task changed, state why.
+**Complete when:** every requested target is present in re-read task data, and no open task on Today lacks a start time or an `estimate_minutes`. If no task changed, state why.
 
 ## 4. Report
 
 ```text
-Todoist times adjusted and verified.
+Task times adjusted and verified.
 Committed changes:
 - in ← pX New task (16:00, 45m)
 - out → pX Bumped task (now backlog, 17:00, 30m)

@@ -31,7 +31,7 @@ python3 <skill>/scripts/gather.py
 
 It reads the tasks, the calendar and every configured extension in parallel, saves raw files under `run_dir`, and prints one summary with these sections:
 
-- `calendar`: `busy` (merged `HH:MM-HH:MM`), `meetings`, `focus_blocks`, `meeting_hours`, `delivery_budget_h`. `ok:false` means the calendar read failed (`opentodo_calendar_failed` carries the OpenTodo error and a `fix`; on the legacy gws path, `auth_expired` means run `gws auth login`): plan without meetings, keep the hard rules, and say so in the report.
+- `calendar`: `busy` (merged `HH:MM-HH:MM`), `meetings`, `focus_blocks`, `meeting_hours`, `delivery_budget_h`. `ok:false` means the calendar read failed (`opentodo_calendar_failed` carries the OpenTodo error and a `fix`): plan without meetings, keep the hard rules, and say so in the report.
 - `board`: `committed`, `backlog`, `exempt`, `personal`, `unlabelled_work`. Each row has `id`, `t` (title), `p` (UI priority, 1 = highest), `kind`, `proj`, `due`, `dur`, `rec`.
 - `extensions`: one entry per configured extension, keyed by name. The overlay's `HOOKS.md` says what each one means.
 
@@ -76,7 +76,7 @@ Give every item a duration too: keep the existing one, else `quick` 10 min, deep
 
 ## 4. Write and verify
 
-Use the time-write and verify rules in `SKILL.md`: `td task reschedule id:<id> <YYYY-MM-DDTHH:MM:00>`, then `td task update id:<id> --duration <N>m` for any task whose duration is missing or changed, then `td task view id:<id> --json`. For a recurring task, check `due.isRecurring` is still true afterwards; if it flipped, restore it with `td task update id:<id> --due "<original due.string>"`.
+Use the time-write and verify rules in `SKILL.md`: `schedule_tasks` with `ids: [<id>]` and `due: {date, time}`, then `update_tasks` with `estimate_minutes: <N>` for any task whose duration is missing or changed, then `get_task` to read it back. For a recurring task, check `recurrence` still holds afterwards; if it flipped, restore it with `update_tasks` (`recurrence: "<original>"`).
 
 Never clear a task's time. Backlog tasks are timed like the rest.
 

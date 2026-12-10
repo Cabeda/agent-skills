@@ -1,28 +1,28 @@
 ---
 name: jarbas-hourly-review
-description: "Review personal progress hourly and recommend the next best action, deferrals, or workflow improvements. Use for hourly reviews, progress checks, or 'what should I improve next?'"
+description: "Review personal progress hourly against OpenTodo tasks and calendar and recommend the next best action, deferrals, or workflow improvements. Use for hourly reviews, progress checks, or 'what should I improve next?'"
 metadata:
-  version: 1.0.0
+  version: 1.1.0
   category: productivity
   requires:
-    bins: [td, gws]
+    bins: [python3]   # talks to the OpenTodo MCP server
 ---
 
 # Jarbas Hourly Review
 
-Review the current plan against reality and produce a small, actionable recommendation. This skill reads your own Todoist and Calendar state and leaves a narrow seam for an optional read-only snapshot from another domain, such as work.
+Review the current plan against reality and produce a small, actionable recommendation. This skill reads your own OpenTodo tasks and calendar — the same backend `jarbas` plans in — and leaves a narrow seam for an optional read-only snapshot from another domain, such as work.
 
 ## When to use
 
-Use for an hourly check-in, “am I on track?”, “what should I do next?”, or a request to identify recurring workflow failures. Use `jarbas` for actual Todoist time, order, or completion mutations.
+Use for an hourly check-in, “am I on track?”, “what should I do next?”, or a request to identify recurring workflow failures. Use `jarbas` for actual task time, order, or completion mutations.
 
 ## Procedure
 
-1. Read the current local state:
-   - active Todoist Today tasks;
-   - completed Todoist tasks for today;
-   - current time and account timezone;
-   - remaining Calendar commitments and available windows.
+1. Read the current local state from OpenTodo (`timezone` from the jarbas config, default `Europe/Lisbon`):
+   - open tasks due today, with `list_tasks` (`view: "today"`);
+   - tasks completed today, with `list_tasks` (`completed_after: <today>`);
+   - current time and timezone (`today_summary` returns both);
+   - remaining calendar commitments and free windows, with `list_calendar_events` and `find_free_time`.
 2. If a snapshot gateway is configured and available, read only its sanitized snapshot. If it is unavailable or unconfigured, label that domain's state **unknown** rather than assuming nothing is pending.
 3. Classify the result:
    - completed since the previous review;
@@ -46,7 +46,7 @@ At risk: <task or constraint, or “none known”>
 Next: <one concrete action and why>
 Adjust: <optional deferral/simplification>
 Improve: <optional evidence-based workflow or skill proposal>
-Sources: Todoist, Calendar, <snapshot or “snapshot unavailable”>
+Sources: OpenTodo tasks, OpenTodo calendar, <snapshot or “snapshot unavailable”>
 ```
 
 Keep the review concise. Do not produce a notification when nothing changed and no action is needed.
@@ -66,7 +66,7 @@ The adapter may expose statuses, assigned reviews, blockers, deadlines, and link
 - Treat each data domain (personal, work) as separate.
 - Do not copy raw documents from another domain, comments, tokens, or credentials into personal memory or logs.
 - Fail closed: unavailable data is unknown, never evidence that the work is complete.
-- Recommendations are proposals. Do not reschedule Todoist tasks, edit work systems, or modify skills during an hourly review without explicit approval.
+- Recommendations are proposals. Do not reschedule OpenTodo tasks, edit work systems, or modify skills during an hourly review without explicit approval.
 - A proposed skill improvement must include the observed failure, the smallest change, and a verification plan.
 
 ## Verification
