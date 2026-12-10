@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -65,6 +66,20 @@ def _server_from_files() -> dict | None:
     return None
 
 
+def _resolve_placeholders(value: str) -> str:
+    """Expand OpenCode's `{file:/path}` and `{env:VAR}` header placeholders."""
+    def expand(match: re.Match) -> str:
+        kind, ref = match.group(1), match.group(2)
+        if kind == "file":
+            try:
+                return Path(ref).expanduser().read_text(encoding="utf-8").strip()
+            except OSError:
+                return ""
+        return os.environ.get(ref, "")
+
+    return re.sub(r"\{(file|env):([^}]+)\}", expand, value)
+
+
 def connection() -> tuple[str, dict]:
     """(url, headers) for the OpenTodo MCP server."""
     url, token = os.environ.get("OPENTODO_URL"), os.environ.get("OPENTODO_TOKEN")
@@ -74,7 +89,8 @@ def connection() -> tuple[str, dict]:
     if not server:
         raise OpenTodoError("no OpenTodo server: set OPENTODO_URL and OPENTODO_TOKEN, "
                             "or add an `opentodo` MCP server to the kiro or opencode config")
-    return server["url"], dict(server.get("headers") or {})
+    headers = {str(k): _resolve_placeholders(str(v)) for k, v in (server.get("headers") or {}).items()}
+    return server["url"], headers
 
 
 class Client:

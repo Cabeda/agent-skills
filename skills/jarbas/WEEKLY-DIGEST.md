@@ -10,35 +10,33 @@ This mode **reads and reports only** — it writes no task changes. The one allo
 
 ## 1. Fix the week window
 
-Default window = the **most recent completed Mon–Sun** relative to today, in the Todoist account timezone (the configured `timezone`). On a Friday or weekend run the user usually means the current week so far; on a Monday run they usually mean the week that just ended. If the phrasing is explicit ("this week", "last week", a date range), honour it. State the exact window in the report.
+Default window = the **most recent completed Mon–Sun** relative to today, in the configured `timezone` (the OpenTodo account's; `scripts/config.py` prints it). On a Friday or weekend run the user usually means the current week so far; on a Monday run they usually mean the week that just ended. If the phrasing is explicit ("this week", "last week", a date range), honour it. State the exact window in the report.
 
-`td completed list` boundaries are `--since` inclusive, `--until` **exclusive** (the day after the last day). Never pass the same date for both.
+`completed_after` is inclusive and `completed_before` **exclusive**: pass the day after the window's last day. Never pass the same date for both.
 
-```bash
-# Example: week Mon 2026-10-13 .. Sun 2026-10-19 inclusive
-td completed list --json --full --since 2026-10-13 --until 2026-10-20
+```text
+list_tasks { completed_after: "2026-10-13", completed_before: "2026-10-20", timezone }
 ```
 
 ## 2. Pull the actuals
 
-```bash
-td settings view --json          # confirm timezone
-td completed list --json --full --since YYYY-MM-DD --until YYYY-MM-DD
+```text
+list_tasks { completed_after: "YYYY-MM-DD", completed_before: "YYYY-MM-DD", timezone }
 ```
 
-Each `results[]` entry carries what the split needs:
+Each task carries what the split needs:
 - `labels` — the bucket (`delivery` / `capability` / `coordination`); may also carry `spike`.
-- `completedAt` — UTC ISO timestamp; convert to the account timezone to bucket by local day.
-- `duration` — real minutes **when set**; usually `null`.
-- `content`, `projectId`, `priority` — for the per-bucket task list and gap surfacing.
+- `completed_at` — UTC ISO timestamp; convert to the configured timezone to bucket by local day.
+- `estimate_minutes` — planned minutes **when set**; often `null`.
+- `title`, `project`, `priority` — for the per-bucket task list and gap surfacing.
 
-Filter to **work tasks only**. Exclude personal projects the same way the morning plan does — the budget is about the paid hours, not personal evening tasks. Keep only tasks whose project is listed in `work_projects` in the config (`scripts/config.py` prints it).
+Filter to **work tasks only**. Exclude personal projects the same way the morning plan does — the budget is about the paid hours, not personal evening tasks. Keep only tasks whose `project` is listed in `work_projects` in the config (`scripts/config.py` prints it).
 
 ## 3. Compute the split
 
 For each completed work task:
 - **Bucket** = its `@delivery` / `@capability` / `@coordination` label. A task with **no bucket label is unmeasured** — do not guess it into a bucket; count it in a separate `unlabelled` tally.
-- **Hours** = `duration` when present, else the **30-minute default** (same assumption as the morning plan, so planned and actual use one unit). State this assumption in the report — with durations mostly null, the hour figures are estimates, not a timesheet.
+- **Hours** = `estimate_minutes` when present, else the **30-minute default** (same assumption as the morning plan, so planned and actual use one unit). State this assumption in the report — with estimates often missing, the hour figures are estimates, not a timesheet.
 
 Aggregate:
 - Total hours per bucket (`delivery`, `capability`, `coordination`) + `unlabelled`.

@@ -9,9 +9,9 @@ The jarbas scripts read tasks and the calendar through one backend, chosen by `b
 
 `opentodo.py` finds the server in `$OPENTODO_URL` + `$OPENTODO_TOKEN`, else the `opentodo` entry of `~/.kiro/settings/mcp.json`, else of `~/.config/opencode/opencode.json`. It only reads and never prints the token. `opentodo.py events --date YYYY-MM-DD` prints the OpenTodo calendar in the `outlook.json` contract; `busy_map.py` turns it into the busy map, so `gather.py` and Replan now never call `gws` on this backend.
 
-## Reading the guides with `opentodo`
+## Reading the legacy guides with `opentodo`
 
-Where a guide shows a `td` command, run the OpenTodo tool in the right column. The rules around the command do not change.
+The guides now call the OpenTodo tools directly. This table maps each old `td` command to its OpenTodo equivalent, so an older instruction, an overlay written for Todoist, or a saved run can still be followed on OpenTodo. The rules around the command do not change.
 
 | Guide says | With `opentodo` |
 |---|---|

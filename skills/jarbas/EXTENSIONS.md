@@ -4,14 +4,14 @@ This skill knows nothing about your employer, mailbox or repositories. Anything 
 
 ## 1. Extension commands (data)
 
-In the config, `extensions` lists commands that `gather.py` runs after it has read Todoist:
+In the config, `extensions` lists commands that `gather.py` runs after it has read the task backend (OpenTodo by default):
 
 ```json
 { "extensions": [ { "name": "mr", "cmd": ["python3", "{here}/scripts/mr_sync.py", "diff", "--today", "{today}"] } ] }
 ```
 
 - The command must print **one JSON object** on stdout. It should include `"ok": true|false`.
-- Placeholders: `{date}` (YYYY-MM-DD), `{today}` (saved `td today` JSON), `{projects}` (saved `td project list` JSON), `{out}` (run directory). In a `config.d/*.json` overlay file, `{here}` is the file's real directory.
+- Placeholders: `{date}` (YYYY-MM-DD), `{today}` (saved today-tasks JSON), `{projects}` (saved project-list JSON), `{out}` (run directory). In a `config.d/*.json` overlay file, `{here}` is the file's real directory. Both files use the same shape on either backend (`scripts/opentodo.py` prints the Todoist JSON shape), so an extension written for `td` keeps working.
 - A failure must not stop the plan: `gather.py` reports `{"ok": false, "error": ...}` under `extensions.<name>`.
 - The result is saved to `<run_dir>/<name>.json`.
 
